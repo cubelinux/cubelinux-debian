@@ -11,16 +11,13 @@ adds Hyprland with Quickshell.
 - The generic XDG portal and XWayland from the normal Debian sources
 
 The Containerfile reads Debian's `VERSION_CODENAME` from the base image and
-adds `<codename>-backports`. Backports are selected explicitly only for the
-desktop packages and dependencies that require newer backport versions; other
-packages and available dependencies continue to come from the default Debian
-sources.
-
-The current base image already configures Debian backports. The Containerfile
-reuses that source instead of adding a duplicate. It also removes the base's
-unavailable DaemonCores APT source, which currently has no Trixie Release file;
-the inherited bootc packages remain installed and system updates use bootc
-images.
+configures that release's stable, updates, security, and backports repositories.
+Backports are selected explicitly for the desktop packages and dependencies
+that require newer versions; packages such as Foot, Fuzzel, and SDDM come from
+the stable repositories. It replaces the base Debian source file so both
+stable and backports package indexes are available without duplicate entries.
+It also removes the base's unavailable DaemonCores APT source; the inherited
+bootc packages remain installed and system updates use bootc images.
 
 ## Test desktop session
 

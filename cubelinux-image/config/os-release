@@ -1,7 +1,0 @@
-NAME="cubelinux"
-ID=cubelinux
-ID_LIKE=debian
-PRETTY_NAME="cubelinux"
-VERSION_ID="13"
-VERSION_CODENAME=trixie
-HOME_URL="https://cubelinux.github.io"

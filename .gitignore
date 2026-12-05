@@ -1,12 +1,7 @@
-# Build artifacts
-.build/
+# Local build artifacts
 build/
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-compile_commands.json
-
-# Local images and generated files
 .image-build/
+
+# Local image archives
 *.ociarchive
 *.tar

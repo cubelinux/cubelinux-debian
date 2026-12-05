@@ -1,88 +1,25 @@
 # syntax=docker/dockerfile:1
 ARG BASE_IMAGE=ghcr.io/daemoncores/debian-bootc:latest
-FROM ${BASE_IMAGE} AS updater-builder
-
-RUN DEBIAN_FRONTEND=noninteractive apt-get update && \
-    DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
-        cmake \
-        g++ \
-        qt6-base-dev \
-        qt6-declarative-dev && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
-
-COPY cubelinux-updater /tmp/cubelinux-updater
-RUN cmake -S /tmp/cubelinux-updater -B /tmp/cubelinux-updater-build \
-        -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release && \
-    cmake --build /tmp/cubelinux-updater-build --parallel && \
-    DESTDIR=/tmp/cubelinux-updater-install cmake --install /tmp/cubelinux-updater-build
-
-FROM ${BASE_IMAGE} AS cubelinux
+FROM ${BASE_IMAGE}
 
 LABEL org.opencontainers.image.title="cubelinux" \
-      org.opencontainers.image.description="KDE Plasma desktop based on Debian bootc" \
+      org.opencontainers.image.description="Debian bootc with Hyprland and Quickshell" \
       org.opencontainers.image.source="https://github.com/cubelinux/cubelinux-debian"
 
-COPY cubelinux-image/config/os-release /usr/lib/os-release
-
-RUN DEBIAN_FRONTEND=noninteractive apt-get update && \
-    DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
-        bluedevil \
-        bluez \
-        breeze-icon-theme \
-        dolphin \
-        firewalld \
-        fonts-noto-core \
-        fonts-noto-color-emoji \
-        fonts-sil-mondulkiri \
-        kde-cli-tools \
-        kde-config-gtk-style \
-        kde-spectacle \
-        kio-extras \
-        kinfocenter \
-        konsole \
-        kscreen \
-        librsvg2-bin \
-        network-manager \
-        pipewire \
-        pipewire-audio \
-        pipewire-pulse \
-        plasma-desktop \
-        plasma-disks \
-        plasma-firewall \
-        plasma-nm \
-        plasma-pa \
-        plasma-systemmonitor \
-        plasma-workspace \
-        plasma-workspace-wayland \
-        plymouth \
-        plymouth-theme-breeze \
-        plymouth-themes \
-        pkexec \
-        polkit-kde-agent-1 \
-        powerdevil \
-        qml6-module-org-kde-desktop \
-        qml6-module-org-kde-kirigami \
-        qml6-module-qtquick-controls \
-        qml6-module-qtquick-layouts \
-        qml6-module-qtquick-window \
-        sddm \
-        sddm-theme-breeze \
-        systemsettings \
-        wireplumber \
-        xdg-desktop-portal-kde \
-        xdg-utils && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
-
-COPY --from=updater-builder /tmp/cubelinux-updater-install/usr/ /usr/
-COPY --from=updater-builder /tmp/cubelinux-updater-install/etc/ /etc/
-
 RUN set -eu; \
-    install -d -m 0755 /usr/lib/bootc /usr/local/share/applications/cubelinux; \
-    printf 'cubelinux\n' > /usr/lib/bootc/product-name; \
-    systemctl --root=/ mask bootc-fetch-apply-updates.timer; \
-    systemctl --root=/ disable systemd-networkd.service systemd-networkd-wait-online.service || true; \
-    systemctl --root=/ enable NetworkManager.service firewalld.service sddm.service; \
-    systemctl --root=/ set-default graphical.target; \
+    . /etc/os-release; \
+    test "${ID:-}" = debian; \
+    test -n "${VERSION_CODENAME:-}"; \
+    backports="${VERSION_CODENAME}-backports"; \
+    printf 'Types: deb\nURIs: http://deb.debian.org/debian\nSuites: %s\nComponents: main\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n' \
+        "${backports}" > /etc/apt/sources.list.d/cubelinux-backports.sources; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
+        "hyprland/${backports}" \
+        "quickshell/${backports}" \
+        "xdg-desktop-portal-hyprland/${backports}" \
+        xdg-desktop-portal \
+        xwayland; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/*; \
     bootc container lint

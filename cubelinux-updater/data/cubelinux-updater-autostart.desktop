@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=cubelinux Updater
-Exec=cubelinux-updater --background
-Icon=system-software-update
-X-GNOME-Autostart-enabled=true
-NoDisplay=true

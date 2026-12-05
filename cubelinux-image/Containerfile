@@ -18,18 +18,20 @@ RUN set -eu; \
         "${VERSION_CODENAME}" "${VERSION_CODENAME}" "${VERSION_CODENAME}" \
         "${VERSION_CODENAME}" > /etc/apt/sources.list.d/debian.sources; \
     apt-get update; \
-    DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
+    apt_packages=( \
         "hyprland/${backports}" \
         "quickshell/${backports}" \
         "xdg-desktop-portal-hyprland/${backports}" \
         "libxkbcommon0/${backports}" \
         "libxkbcommon-x11-0/${backports}" \
         xdg-desktop-portal \
-        xwayland; \
+        xwayland \
+    ); \
     if [ "${CUBELINUX_TEST_SESSION}" = 1 ]; then \
-        DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
-            fuzzel foot sddm sddm-theme-maui sudo; \
+        apt_packages+=(fuzzel foot sddm sddm-theme-maui sudo); \
     fi; \
+    DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
+        "${apt_packages[@]}"; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/*
 

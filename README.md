@@ -15,6 +15,12 @@ adds `<codename>-backports`. Backports are selected explicitly only for the
 packages that need them; other packages and available dependencies continue to
 come from the default Debian sources.
 
+The current base image already configures Debian backports. The Containerfile
+reuses that source instead of adding a duplicate. It also removes the base's
+unavailable DaemonCores APT source, which currently has no Trixie Release file;
+the inherited bootc packages remain installed and system updates use bootc
+images.
+
 This image does not yet configure a display manager or a custom Quickshell
 interface. Log in on a TTY and run `Hyprland` to start the compositor. Quickshell
 is installed as `qs`; place a configuration at

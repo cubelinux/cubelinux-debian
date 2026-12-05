@@ -12,8 +12,9 @@ adds Hyprland with Quickshell.
 
 The Containerfile reads Debian's `VERSION_CODENAME` from the base image and
 adds `<codename>-backports`. Backports are selected explicitly only for the
-packages that need them; other packages and available dependencies continue to
-come from the default Debian sources.
+desktop packages and dependencies that require newer backport versions; other
+packages and available dependencies continue to come from the default Debian
+sources.
 
 The current base image already configures Debian backports. The Containerfile
 reuses that source instead of adding a duplicate. It also removes the base's

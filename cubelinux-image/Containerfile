@@ -21,6 +21,7 @@ RUN set -eu; \
         "hyprland/${backports}" \
         "quickshell/${backports}" \
         "xdg-desktop-portal-hyprland/${backports}" \
+        "libxkbcommon0/${backports}" \
         xdg-desktop-portal \
         xwayland; \
     apt-get clean; \

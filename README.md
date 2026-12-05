@@ -22,10 +22,21 @@ unavailable DaemonCores APT source, which currently has no Trixie Release file;
 the inherited bootc packages remain installed and system updates use bootc
 images.
 
-This image does not yet configure a display manager or a custom Quickshell
-interface. Log in on a TTY and run `Hyprland` to start the compositor. Quickshell
-is installed as `qs`; place a configuration at
-`~/.config/quickshell/<name>/shell.qml` and start it with `qs -c <name>`.
+## Test desktop session
+
+The local `build-image.sh` build enables a test session by default. It creates
+a `cubelinux` account with password `cubelinux` and starts SDDM. Sign in with
+those credentials and choose the Hyprland session; Hyprland starts the bundled
+Quickshell panel. Use **Super+Enter** to open Foot, **Super+D** to open Fuzzel,
+and **Super+Q** to close a window. The password is also used by `sudo` in the
+test VM.
+
+Quickshell (`qs`) provides the panel and shell UI; SDDM handles graphical
+login. The local build and GitHub Actions currently enable this test session,
+so CI-published images include the shared `cubelinux` / `cubelinux` test login.
+These credentials are for disposable test VMs. Set `CUBELINUX_TEST_SESSION=0`
+to disable the test account and SDDM setup in a local build; remove or change
+the workflow build argument before publishing a public release image.
 
 ## Build
 
@@ -36,7 +47,8 @@ bash ./build-image.sh
 ```
 
 Use `CONTAINER_ENGINE` to select Podman or Docker, `IMAGE_NAME` to set the local
-image tag, or `BASE_IMAGE` to build from another Debian bootc tag.
+image tag, `BASE_IMAGE` to build from another Debian bootc tag, or
+`CUBELINUX_TEST_SESSION=0` to build without the local test account/session.
 
 GitHub Actions builds the image for `linux/amd64` and publishes it to
 `ghcr.io/cubelinux/cubelinux-debian` on pushes to `main` and version tags.

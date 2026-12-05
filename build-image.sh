@@ -23,11 +23,13 @@ fi
 
 base_image="${BASE_IMAGE:-ghcr.io/daemoncores/debian-bootc:latest}"
 image_name="${IMAGE_NAME:-localhost/cubelinux-debian:local}"
+test_session="${CUBELINUX_TEST_SESSION:-1}"
 build_args=(
     build
     --file cubelinux-image/Containerfile
     --tag "$image_name"
     --build-arg "BASE_IMAGE=$base_image"
+    --build-arg "CUBELINUX_TEST_SESSION=$test_session"
 )
 
 if [[ "$engine" == podman ]]; then

@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 ARG BASE_IMAGE=ghcr.io/daemoncores/debian-bootc:latest
 FROM ${BASE_IMAGE}
+ARG CUBELINUX_TEST_SESSION=0
 
 LABEL org.opencontainers.image.title="cubelinux" \
       org.opencontainers.image.description="Debian bootc with Hyprland and Quickshell" \
@@ -25,6 +26,33 @@ RUN set -eu; \
         "libxkbcommon-x11-0/${backports}" \
         xdg-desktop-portal \
         xwayland; \
+    if [ "${CUBELINUX_TEST_SESSION}" = 1 ]; then \
+        DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
+            fuzzel foot sddm sddm-theme-maui sudo; \
+    fi; \
     apt-get clean; \
-    rm -rf /var/lib/apt/lists/*; \
+    rm -rf /var/lib/apt/lists/*
+
+COPY cubelinux-image/config/ /usr/share/cubelinux/test-session/
+
+RUN set -eu; \
+    if [ "${CUBELINUX_TEST_SESSION}" = 1 ]; then \
+        useradd --create-home --user-group --groups sudo --shell /bin/bash cubelinux; \
+        printf '%s:%s\n' cubelinux cubelinux | chpasswd; \
+        install -D -m 0644 /usr/share/cubelinux/test-session/hyprland.conf \
+            /home/cubelinux/.config/hypr/hyprland.conf; \
+        install -D -m 0644 /usr/share/cubelinux/test-session/quickshell/shell.qml \
+            /home/cubelinux/.config/quickshell/cubelinux/shell.qml; \
+        install -D -m 0644 /usr/share/cubelinux/test-session/sddm.conf \
+            /etc/sddm.conf.d/10-cubelinux.conf; \
+        chown -R cubelinux:cubelinux /home/cubelinux; \
+        rm -f /usr/share/wayland-sessions/hyprland-uwsm.desktop; \
+        install -d -o sddm -g sddm -m 0750 /var/lib/sddm; \
+        printf '%s\n' '[Last]' 'User=cubelinux' 'Session=hyprland.desktop' \
+            > /var/lib/sddm/state.conf; \
+        chown sddm:sddm /var/lib/sddm/state.conf; \
+        chmod 0644 /var/lib/sddm/state.conf; \
+        systemctl --root=/ enable sddm.service; \
+        systemctl --root=/ set-default graphical.target; \
+    fi; \
     bootc container lint

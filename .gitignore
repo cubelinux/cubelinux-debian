@@ -1,0 +1,12 @@
+# Build artifacts
+.build/
+build/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+
+# Local images and generated files
+.image-build/
+*.ociarchive
+*.tar

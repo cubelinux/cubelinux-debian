@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=cubelinux Updater
+Comment=Check and install cubelinux system updates
+Exec=cubelinux-updater
+Icon=system-software-update
+Categories=System;Settings;
+Terminal=false

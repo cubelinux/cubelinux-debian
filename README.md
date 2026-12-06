@@ -27,7 +27,9 @@ explicit driver list to omit `simpledrm`, which the Debian kernel does not
 provide as a loadable module, while retaining its EROFS, overlay, graphics, and
 Hyper-V drivers. It places the Debian kernel and rebuilt initramfs at bootc's
 canonical paths under
-`/usr/lib/modules/<kernel-version>/`. The build checks for bootc's
+`/usr/lib/modules/<kernel-version>/`. The last-loaded dracut configuration
+overrides the base driver's list, and the final dracut run fails the image
+build if driver installation reports an error. The build checks for bootc's
 `initramfs-setup` and `bootc-root-setup.service`, and verifies that EROFS and
 overlay support is either listed in the kernel's built-in module metadata or
 included as modules in the initramfs. Both filesystems are required for the

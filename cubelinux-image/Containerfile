@@ -61,7 +61,7 @@ RUN set -eu; \
     test -d /usr/lib/dracut/modules.d/51bootc; \
     install -d -m 0755 /etc/dracut.conf.d; \
     printf 'hostonly=no\nadd_dracutmodules+=" bootc "\ndrivers="erofs overlay bochs virtio_gpu cirrus_qemu qxl vmwgfx hyperv_drm"\n' \
-        > /etc/dracut.conf.d/99-cubelinux-bootc.conf; \
+        > /etc/dracut.conf.d/zz-cubelinux-bootc.conf; \
     apt_packages=( \
         "${kernel_image_meta}" \
         "${kernel_headers_meta}" \
@@ -100,7 +100,20 @@ RUN set -eu; \
         ln -s "${kernel_image}" "${kernel_dir}/vmlinuz"; \
     fi; \
     initrd="${kernel_dir}/initramfs.img"; \
-    dracut --force "${initrd}" "${kernel_version}"; \
+    dracut_log="$(mktemp /tmp/cubelinux-dracut.XXXXXX)"; \
+    if ! dracut --force "${initrd}" "${kernel_version}" >"${dracut_log}" 2>&1; then \
+        cat "${dracut_log}" >&2; \
+        rm -f "${dracut_log}"; \
+        exit 1; \
+    fi; \
+    if grep -Fq 'dracut[E]: FAILED:' "${dracut_log}"; then \
+        cat "${dracut_log}" >&2; \
+        rm -f "${dracut_log}"; \
+        echo 'Dracut reported a failed module installation' >&2; \
+        exit 1; \
+    fi; \
+    cat "${dracut_log}"; \
+    rm -f "${dracut_log}"; \
     initrd_contents="$(lsinitrd "${initrd}")"; \
     if ! grep -Fq 'usr/lib/bootc/initramfs-setup' <<< "${initrd_contents}" || \
         ! grep -Fq 'bootc-root-setup.service' <<< "${initrd_contents}"; then \

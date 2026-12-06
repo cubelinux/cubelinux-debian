@@ -27,27 +27,40 @@ RUN set -eu; \
     done; \
     apt-get update; \
     kernel_arch="$(dpkg --print-architecture)"; \
-    xanmod_found=0; \
-    xanmod_remove=(); \
-    while IFS=$'\t' read -r status package version; do \
-        case "${status}" in ii*) ;; *) continue ;; esac; \
-        case "${package,,} ${version,,}" in \
-            *xanmod*) \
-                xanmod_found=1; \
-                case "${package}" in \
-                    "linux-image-${kernel_arch}"|"linux-headers-${kernel_arch}") ;; \
-                    *) xanmod_remove+=("${package%%:*}-");; \
-                esac ;; \
-        esac; \
-    done < <(dpkg-query -W -f='${db:Status-Abbrev}\t${binary:Package}\t${Version}\n'); \
-    if [ "${xanmod_found}" -ne 1 ]; then \
-        echo 'Could not identify the installed XanMod kernel packages' >&2; \
+    kernel_image_meta="linux-image-${kernel_arch}"; \
+    kernel_headers_meta="linux-headers-${kernel_arch}"; \
+    stock_kernel_packages=("${kernel_image_meta}" "${kernel_headers_meta}"); \
+    while IFS= read -r package; do \
+        [ -n "${package}" ] && stock_kernel_packages+=("${package%%:*}"); \
+    done < <(apt-cache depends "${kernel_image_meta}" "${kernel_headers_meta}" | \
+        awk '/^[[:space:]]*Depends:/ { print $2 }' | sed 's/[<>]//g'); \
+    if [ "${#stock_kernel_packages[@]}" -le 2 ]; then \
+        echo 'Could not resolve Debian kernel metapackage dependencies' >&2; \
         exit 1; \
     fi; \
+    is_stock_kernel_package() { \
+        local candidate="${1%%:*}"; \
+        local stock; \
+        for stock in "${stock_kernel_packages[@]}"; do \
+            if [ "${candidate}" = "${stock}" ]; then return 0; fi; \
+        done; \
+        return 1; \
+    }; \
+    kernel_remove=(); \
+    while IFS=$'\t' read -r status package; do \
+        case "${status}" in ii*) ;; *) continue ;; esac; \
+        package="${package%%:*}"; \
+        case "${package}" in \
+            linux-image-*|linux-headers-*|linux-xanmod-*) \
+                if ! is_stock_kernel_package "${package}"; then \
+                    kernel_remove+=("${package}-"); \
+                fi ;; \
+        esac; \
+    done < <(dpkg-query -W -f='${db:Status-Abbrev}\t${binary:Package}\n'); \
     apt_packages=( \
-        "linux-image-${kernel_arch}" \
-        "linux-headers-${kernel_arch}" \
-        "${xanmod_remove[@]}" \
+        "${kernel_image_meta}" \
+        "${kernel_headers_meta}" \
+        "${kernel_remove[@]}" \
         "hyprland/${backports}" \
         "hyprland-guiutils/${backports}" \
         "quickshell/${backports}" \

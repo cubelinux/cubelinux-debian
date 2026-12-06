@@ -7,6 +7,7 @@ adds Hyprland with Quickshell.
 
 - Base: `ghcr.io/daemoncores/debian-bootc:latest`
 - Debian kernel and matching headers replace the inherited XanMod packages
+- The kernel initramfs explicitly includes bootc's ComposeFS root setup
 - Hyprland, Quickshell, and the Hyprland portal backend from matching Debian
   backports
 - The generic XDG portal and XWayland from the normal Debian sources
@@ -19,6 +20,11 @@ the stable repositories. It replaces the base Debian source file so both
 stable and backports package indexes are available without duplicate entries.
 It also removes the base's unavailable DaemonCores APT source; the inherited
 bootc packages remain installed and system updates use bootc images.
+
+Before installing the Debian kernel, the image enables dracut's `bootc` module
+and disables host-only initramfs generation. It rebuilds the kernel initramfs
+and checks that both `initramfs-setup` and `bootc-root-setup.service` are present.
+This guards the ComposeFS root mount required to boot the image.
 
 ## Test desktop session
 

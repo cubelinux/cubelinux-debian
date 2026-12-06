@@ -21,12 +21,14 @@ stable and backports package indexes are available without duplicate entries.
 It also removes the base's unavailable DaemonCores APT source; the inherited
 bootc packages remain installed and system updates use bootc images.
 
-Before installing the Debian kernel, the image enables dracut's `bootc` module
-and disables host-only initramfs generation. It places the Debian kernel and
+Before installing the Debian kernel, the image enables dracut's `bootc` module,
+disables host-only initramfs generation, and omits the unavailable `simpledrm`
+loadable module requested by the base image. It places the Debian kernel and
 rebuilt initramfs at bootc's canonical paths under
-`/usr/lib/modules/<kernel-version>/`, then checks that both `initramfs-setup`
-and `bootc-root-setup.service` are present. This guards the ComposeFS root mount
-required to boot the image.
+`/usr/lib/modules/<kernel-version>/`. The build checks for bootc's
+`initramfs-setup` and `bootc-root-setup.service`, and verifies that EROFS and
+overlay support is either built into the kernel or included as modules in the
+initramfs. Both filesystems are required for the ComposeFS root mount.
 
 ## Test desktop session
 

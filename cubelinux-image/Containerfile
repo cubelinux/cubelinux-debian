@@ -60,7 +60,7 @@ RUN set -eu; \
     test -x /usr/bin/dracut; \
     test -d /usr/lib/dracut/modules.d/51bootc; \
     install -d -m 0755 /etc/dracut.conf.d; \
-    printf 'hostonly=no\nadd_dracutmodules+=" bootc "\n' \
+    printf 'hostonly=no\nadd_dracutmodules+=" bootc "\nomit_drivers+=" simpledrm "\n' \
         > /etc/dracut.conf.d/99-cubelinux-bootc.conf; \
     apt_packages=( \
         "${kernel_image_meta}" \
@@ -107,6 +107,25 @@ RUN set -eu; \
         echo 'Generated initramfs is missing bootc root setup' >&2; \
         exit 1; \
     fi; \
+    kernel_config="/boot/config-${kernel_version}"; \
+    if [ ! -s "${kernel_config}" ]; then \
+        echo "Debian kernel config missing: ${kernel_config}" >&2; \
+        exit 1; \
+    fi; \
+    for filesystem in erofs overlay; do \
+        case "${filesystem}" in \
+            erofs) config_option=CONFIG_EROFS_FS; module_pattern='/kernel/fs/erofs/erofs\.ko(\.(xz|zst|gz))?([[:space:]]|$)';; \
+            overlay) config_option=CONFIG_OVERLAY_FS; module_pattern='/kernel/fs/overlayfs/overlay\.ko(\.(xz|zst|gz))?([[:space:]]|$)';; \
+        esac; \
+        if grep -Fxq "${config_option}=y" "${kernel_config}"; then \
+            continue; \
+        fi; \
+        if ! grep -Fxq "${config_option}=m" "${kernel_config}" || \
+            ! grep -Eq "${module_pattern}" <<< "${initrd_contents}"; then \
+            echo "Generated initramfs lacks required ${filesystem} filesystem support" >&2; \
+            exit 1; \
+        fi; \
+    done; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/*
 

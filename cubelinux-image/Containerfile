@@ -17,9 +17,39 @@ RUN set -eu; \
     printf 'Types: deb\nURIs: https://deb.debian.org/debian\nSuites: %s %s-updates %s-backports\nComponents: main\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n\nTypes: deb\nURIs: https://security.debian.org/debian-security\nSuites: %s-security\nComponents: main\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n' \
         "${VERSION_CODENAME}" "${VERSION_CODENAME}" "${VERSION_CODENAME}" \
         "${VERSION_CODENAME}" > /etc/apt/sources.list.d/debian.sources; \
+    for source in /etc/apt/sources.list.d/*; do \
+        if [ -f "${source}" ] && grep -Eiq 'xanmod' "${source}"; then \
+            rm -f "${source}"; \
+        fi; \
+    done; \
+    for keyring in /usr/share/keyrings/*xanmod* /etc/apt/keyrings/*xanmod*; do \
+        if [ -f "${keyring}" ]; then rm -f "${keyring}"; fi; \
+    done; \
     apt-get update; \
+    kernel_arch="$(dpkg --print-architecture)"; \
+    xanmod_found=0; \
+    xanmod_remove=(); \
+    while IFS=$'\t' read -r status package version; do \
+        case "${status}" in ii*) ;; *) continue ;; esac; \
+        case "${package,,} ${version,,}" in \
+            *xanmod*) \
+                xanmod_found=1; \
+                case "${package}" in \
+                    "linux-image-${kernel_arch}"|"linux-headers-${kernel_arch}") ;; \
+                    *) xanmod_remove+=("${package%%:*}-");; \
+                esac ;; \
+        esac; \
+    done < <(dpkg-query -W -f='${db:Status-Abbrev}\t${binary:Package}\t${Version}\n'); \
+    if [ "${xanmod_found}" -ne 1 ]; then \
+        echo 'Could not identify the installed XanMod kernel packages' >&2; \
+        exit 1; \
+    fi; \
     apt_packages=( \
+        "linux-image-${kernel_arch}" \
+        "linux-headers-${kernel_arch}" \
+        "${xanmod_remove[@]}" \
         "hyprland/${backports}" \
+        "hyprland-guiutils/${backports}" \
         "quickshell/${backports}" \
         "xdg-desktop-portal-hyprland/${backports}" \
         "libxkbcommon0/${backports}" \
@@ -30,7 +60,7 @@ RUN set -eu; \
     if [ "${CUBELINUX_TEST_SESSION}" = 1 ]; then \
         apt_packages+=(fuzzel foot sddm sddm-theme-maui sudo); \
     fi; \
-    DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
+    DEBIAN_FRONTEND=noninteractive apt-get install --allow-downgrades --yes --no-install-recommends \
         "${apt_packages[@]}"; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/*

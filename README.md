@@ -6,6 +6,7 @@ adds Hyprland with Quickshell.
 ## Image contents
 
 - Base: `ghcr.io/daemoncores/debian-bootc:latest`
+- Debian kernel and matching headers replace the inherited XanMod packages
 - Hyprland, Quickshell, and the Hyprland portal backend from matching Debian
   backports
 - The generic XDG portal and XWayland from the normal Debian sources

@@ -90,13 +90,15 @@ RUN set -eu; \
     fi; \
     kernel_version="${kernel_versions[0]}"; \
     kernel_dir="/usr/lib/modules/${kernel_version}"; \
-    kernel_image="/boot/vmlinuz-${kernel_version}"; \
-    test -s "${kernel_image}"; \
-    if [ ! -e "${kernel_dir}/vmlinuz" ]; then \
+    if [ ! -s "${kernel_dir}/vmlinuz" ]; then \
+        kernel_image="/boot/vmlinuz-${kernel_version}"; \
+        if [ ! -s "${kernel_image}" ]; then \
+            echo "Kernel image missing at ${kernel_dir}/vmlinuz and ${kernel_image}" >&2; \
+            exit 1; \
+        fi; \
         rm -f "${kernel_dir}/vmlinuz"; \
         ln -s "${kernel_image}" "${kernel_dir}/vmlinuz"; \
     fi; \
-    test -s "${kernel_dir}/vmlinuz"; \
     initrd="${kernel_dir}/initramfs.img"; \
     dracut --force "${initrd}" "${kernel_version}"; \
     initrd_contents="$(lsinitrd "${initrd}")"; \

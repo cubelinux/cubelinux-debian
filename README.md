@@ -22,9 +22,11 @@ It also removes the base's unavailable DaemonCores APT source; the inherited
 bootc packages remain installed and system updates use bootc images.
 
 Before installing the Debian kernel, the image enables dracut's `bootc` module
-and disables host-only initramfs generation. It rebuilds the kernel initramfs
-and checks that both `initramfs-setup` and `bootc-root-setup.service` are present.
-This guards the ComposeFS root mount required to boot the image.
+and disables host-only initramfs generation. It places the Debian kernel and
+rebuilt initramfs at bootc's canonical paths under
+`/usr/lib/modules/<kernel-version>/`, then checks that both `initramfs-setup`
+and `bootc-root-setup.service` are present. This guards the ComposeFS root mount
+required to boot the image.
 
 ## Test desktop session
 

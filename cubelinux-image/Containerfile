@@ -89,7 +89,15 @@ RUN set -eu; \
         exit 1; \
     fi; \
     kernel_version="${kernel_versions[0]}"; \
-    initrd="/boot/initrd.img-${kernel_version}"; \
+    kernel_dir="/usr/lib/modules/${kernel_version}"; \
+    kernel_image="/boot/vmlinuz-${kernel_version}"; \
+    test -s "${kernel_image}"; \
+    if [ ! -e "${kernel_dir}/vmlinuz" ]; then \
+        rm -f "${kernel_dir}/vmlinuz"; \
+        ln -s "${kernel_image}" "${kernel_dir}/vmlinuz"; \
+    fi; \
+    test -s "${kernel_dir}/vmlinuz"; \
+    initrd="${kernel_dir}/initramfs.img"; \
     dracut --force "${initrd}" "${kernel_version}"; \
     initrd_contents="$(lsinitrd "${initrd}")"; \
     if ! grep -Fq 'usr/lib/bootc/initramfs-setup' <<< "${initrd_contents}" || \
